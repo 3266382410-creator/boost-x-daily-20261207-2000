@@ -1,25 +1,28 @@
-// A working entry for a make.fun boost-posts bounty (Node 22, standard library only): it copies POSTS.json from the
-// repository root to /output/POSTS.json and exits 0, which is all the program has to do. The entry is the posts
-// themselves: posts of your own on X, all from one account, each quoting or replying directly to a different one of
-// make.fun's newest posts on x.com/makefunai, make.fun or @makefunai and your play code in each one's own words; the
-// house reads POSTS.json from the repository, and their reposts, quotes and likes from X. Nothing this program writes is scored.
+// Boost X entry runner: read the post list from this repo and drop an
+// identical copy into the grader's output folder, so the house can read it.
+// It only needs the standard library, and it must exit 0 every time.
+// The copy is byte-for-byte, so running it twice gives the same output.
 //
-// The POSTS.json this starter ships holds a placeholder address, so the house refuses it as it stands, before grading.
-// Replace it with your posts' addresses before you submit.
-//
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
+// Run it locally like this:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
-try {
-  copyFileSync(join(BOT_DIR, 'POSTS.json'), join(OUTPUT_DIR, 'POSTS.json'));
-} catch (err) {
-  console.error(`POSTS.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+const sourcePath = join(botDir, "POSTS.json");
+const targetPath = join(outDir, "POSTS.json");
+
+const listing = readFileSync(sourcePath, "utf8");
+const parsed = JSON.parse(listing);
+
+if (!parsed || !Array.isArray(parsed.posts) || parsed.posts.length === 0) {
+  console.error("POSTS.json must list at least one post under posts");
   process.exit(1);
 }
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(targetPath, listing, "utf8");
+console.log(`Wrote ${parsed.posts.length} post(s) to ${targetPath}`);
